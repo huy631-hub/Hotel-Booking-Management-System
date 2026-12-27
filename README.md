@@ -1,104 +1,108 @@
-<div align="center">
+# Quản lý đặt phòng khách sạn Bảo Sơn
 
-# Hotel Booking Management System
+**Hotel Booking Management System** · C# · WinForms · SQL Server · Crystal Reports
 
-**Quản lý đặt phòng tại Khách sạn Quốc tế Bảo Sơn**
+Tôi xây dựng ứng dụng này cho khóa luận tốt nghiệp ngành Hệ thống thông tin quản lý tại Đại học Kinh tế Quốc dân. Sau khi khảo sát quy trình lễ tân tại Khách sạn Quốc tế Bảo Sơn, tôi chọn sơ đồ phòng làm màn hình chính để nhân viên có thể tìm phòng trống và xử lý yêu cầu của khách ngay tại quầy.
 
-!\[C Sharp](https://img.shields.io/badge/C%23-512BD4?style=flat-square)
-!\[Windows Forms](https://img.shields.io/badge/Windows\_Forms-005A9E?style=flat-square)
-!\[.NET Framework](https://img.shields.io/badge/.NET\_Framework-4.7.2-563D9C?style=flat-square)
-!\[SQL Server](https://img.shields.io/badge/SQL\_Server-2022-A4262C?style=flat-square)
+![Sơ đồ phòng theo tầng tại quầy lễ tân](docs/screenshots/so-do-phong.png)
 
-[Demo nghiệp vụ](#demo) · [Kiến trúc](#architecture) · [Kiểm thử](#tests) · [Cài đặt](#setup) · [Hướng phát triển](#forecast)
+*Trong ảnh, 86 phòng đang trống và 14 phòng có khách. Mỗi hàng tương ứng với một tầng. Mái nhà màu xanh biểu thị phòng trống, mái đỏ biểu thị phòng đang có khách.*
 
-</div>
+[Thao tác tại quầy](#frontdesk) · [Khách đoàn](#group) · [Cơ sở dữ liệu](#data) · [Kiểm thử](#tests) · [Cài đặt](#setup)
 
-**Hai lễ tân cùng thấy phòng 105 còn trống và cùng nhấn Lưu. Ai đặt được phòng?**
+<a id="frontdesk"></a>
 
-Trong ca kiểm thử `TC012`, hệ thống chỉ chấp nhận một yêu cầu. Lễ tân còn lại nhận thông báo từ chối và hệ thống không tạo phiếu trùng. Đây là một trong những tình huống tôi dùng để kiểm tra phần mềm quản lý đặt phòng cho khách lẻ và khách đoàn trong khóa luận tốt nghiệp tại Đại học Kinh tế Quốc dân.
+## Từ sơ đồ phòng đến phiếu thanh toán
 
-|3 lớp ứng dụng|13 bảng dữ liệu|22/22 ca kiểm thử đạt|
-|:-:|:-:|:-:|
-|Giao diện, nghiệp vụ, dữ liệu|Từ danh mục phòng đến chi tiết dịch vụ|Theo báo cáo kiểm thử của khóa luận|
+Nhấp chuột phải vào một phòng để đặt phòng, chuyển phòng, cập nhật dịch vụ hoặc thanh toán. Khi khách cần đổi phòng, lễ tân chọn phòng đích trong hộp thoại chuyển phòng.
 
-<a id="demo"></a>
+<table>
+<tr><th>Thao tác trên sơ đồ</th><th>Chuyển khách từ phòng 210</th></tr>
+<tr>
+<td width="43%" align="center"><img src="docs/screenshots/thao-tac-phong.png" alt="Menu chuột phải với bốn thao tác tại quầy" width="100%"></td>
+<td width="57%" align="center"><img src="docs/screenshots/chuyen-phong.png" alt="Chọn phòng chuyển đến cho khách ở phòng 210" width="100%"></td>
+</tr>
+</table>
 
-## Một đoàn khách, hai phòng, một hóa đơn
+### Đặt phòng cho khách lẻ
 
-Khi khách đoàn dùng chung một phiếu đặt, lễ tân cần biết **phòng nào sử dụng dịch vụ nào** và **cả đoàn phải trả bao nhiêu**. Hai ca kiểm thử `TC017` và `TC018` minh họa cách đối chiếu từng khoản.
+Trong ví dụ dưới đây, khách ở **phòng 208** từ ngày 21 đến 22/11/2026. Giá một đêm là **4.000.000 đồng**. Khi chưa có dịch vụ phát sinh, tổng thanh toán bằng tiền phòng. Lễ tân có thể chọn thêm sản phẩm ở cột bên phải và kiểm tra từng khoản trước khi in phiếu.
 
-|Phòng|Tiền phòng|Dịch vụ phát sinh|Thành tiền|
-|-|-:|-:|-:|
-|201|2 × 500.000 đ|2 × 15.000 đ|1.030.000 đ|
-|202|2 × 700.000 đ|1 × 20.000 đ|1.420.000 đ|
-|**Cả đoàn**|**2.400.000 đ**|**50.000 đ**|**2.450.000 đ**|
-
-1. **Đặt phòng.** Lễ tân chọn người đại diện và thêm phòng 201, 202 vào cùng một phiếu.
-2. **Ghi nhận dịch vụ.** Mỗi dòng dịch vụ lưu cả mã phiếu `IDDP` và mã phòng `IDPHONG`. Khi mở lại phiếu, lễ tân có thể đối chiếu riêng 30.000 đ của phòng 201 và 20.000 đ của phòng 202.
-3. **Thanh toán.** Hệ thống ghi nhận tổng tiền 2.450.000 đ, đánh dấu phiếu đã thanh toán và trả cả hai phòng về trạng thái trống.
-4. **Đối soát.** Báo cáo doanh thu tính phiếu theo ngày trả phòng và loại các phiếu chưa thanh toán.
-
-> Số liệu minh họa lấy từ kịch bản kiểm thử. Để thử lại trên máy, dùng dữ liệu mẫu với hai phòng trống và mức giá tương ứng.
-
-<a id="architecture"></a>
-
-## Kiến trúc và dữ liệu
-
-```mermaid
-flowchart TD
-    UI\["Giao diện · C# WinForms và DevExpress"] --> BL\["Nghiệp vụ · Đặt phòng, dịch vụ, thanh toán"]
-    BL --> DAL\["Truy cập dữ liệu · Entity Framework"]
-    DAL --> DB\[("SQL Server")]
-    UI --> RP\["Phiếu và báo cáo · SAP Crystal Reports"]
-```
-
-Ba lớp ứng dụng tách thao tác trên biểu mẫu khỏi quy tắc nghiệp vụ và truy vấn dữ liệu. Ví dụ, khi lễ tân lập phiếu, giao diện thu nhận thông tin khách và phòng. Lớp nghiệp vụ kiểm tra thời gian lưu trú và điều kiện đặt phòng trước khi lớp dữ liệu lưu giao dịch.
+![Phiếu đặt phòng 208, thời gian lưu trú, danh mục dịch vụ và tổng thanh toán](docs/screenshots/dat-phong-khach-le.png)
 
 <details>
-<summary><strong>Xem 13 bảng và vai trò của từng nhóm</strong></summary>
+<summary><strong>Xem thêm giao diện quản lý loại phòng, dịch vụ và thiết bị</strong></summary>
 
-|Nhóm|Bảng|Vai trò|
-|-|-|-|
-|Người dùng và khách hàng|`USER`, `KHACHHANG`, `CONGTY`|Quản lý tài khoản, khách hàng và doanh nghiệp|
-|Danh mục dịch vụ|`DONVI`, `SANPHAM`|Lưu đơn vị tính và sản phẩm dịch vụ|
-|Phòng và thiết bị|`TANG`, `LOAIPHONG`, `PHONG`, `THIETBI`, `PHONG\_THIETBI`|Phân loại phòng theo tầng, hạng phòng và thiết bị|
-|Giao dịch|`DATPHONG`, `DATPHONG\_CT`, `DATPHONG\_SP`|Lưu phiếu, các phòng thuộc phiếu và dịch vụ phát sinh theo phòng|
+**Loại phòng** · Khai báo đơn giá, sức chứa và số giường theo hạng phòng.
+
+![Danh mục loại phòng](docs/screenshots/loai-phong.png)
+
+**Sản phẩm và dịch vụ** · Quản lý đơn giá các mặt hàng xuất hiện trên phiếu đặt phòng.
+
+![Danh mục sản phẩm và dịch vụ](docs/screenshots/dich-vu.png)
+
+**Thiết bị** · Theo dõi số lượng thiết bị trong từng phòng.
+
+![Danh sách thiết bị theo phòng](docs/screenshots/thiet-bi.png)
 
 </details>
 
+<a id="group"></a>
+
+## Một đoàn khách, hai phòng, một hóa đơn
+
+Lễ tân chọn người đại diện, nhập thời gian lưu trú rồi kéo các phòng trống vào cùng một phiếu. Mỗi dịch vụ lưu cả mã phiếu (`IDDP`) và mã phòng (`IDPHONG`). Nhờ đó, khi hai phòng cùng dùng dịch vụ, lễ tân vẫn đối chiếu được chi phí của từng phòng trước khi thu tiền cả đoàn.
+
+Ví dụ từ hai ca kiểm thử `TC017` và `TC018`:
+
+| Phòng | Hai đêm lưu trú | Dịch vụ | Thành tiền |
+| :--- | ---: | ---: | ---: |
+| 201 | 2 × 500.000 đ | 2 × 15.000 đ | 1.030.000 đ |
+| 202 | 2 × 700.000 đ | 1 × 20.000 đ | 1.420.000 đ |
+| **Cả đoàn** | **2.400.000 đ** | **50.000 đ** | **2.450.000 đ** |
+
+Sau khi lễ tân xác nhận thanh toán, hệ thống ghi nhận **2.450.000 đồng** trên phiếu và chuyển cả hai phòng về trạng thái trống. Báo cáo doanh thu chỉ tính các phiếu đã thanh toán, theo ngày trả phòng.
+
+<a id="data"></a>
+
+## Thiết kế phần mềm
+
+Tôi chia ứng dụng thành ba lớp. Giao diện **WinForms và DevExpress** nhận thao tác của lễ tân. Lớp nghiệp vụ kiểm tra ngày nhận, ngày trả, điều kiện đặt phòng và tính chi phí. Lớp dữ liệu dùng **Entity Framework** để đọc và ghi dữ liệu trên **SQL Server**.
+
+Sơ đồ bên dưới gồm **13 bảng**. Ba bảng giao dịch ở trung tâm nghiệp vụ là `DATPHONG` (phiếu chung), `DATPHONG_CT` (các phòng thuộc phiếu) và `DATPHONG_SP` (dịch vụ theo phòng).
+
+[![Mô hình quan hệ của 13 bảng trong cơ sở dữ liệu](docs/screenshots/co-so-du-lieu.png)](docs/screenshots/co-so-du-lieu.png)
+
 <a id="tests"></a>
 
-## Kiểm thử nghiệp vụ
+## Kiểm thử
 
-Bảng dưới đây trích các tình huống từ bộ 22 ca kiểm thử trong khóa luận. Kết quả phản ánh lần kiểm thử được ghi nhận trong báo cáo, không phải kết quả chạy tự động trên mỗi commit.
+**22/22 ca đạt** trong đợt kiểm thử ghi nhận ở khóa luận. Dưới đây là bốn tình huống có thể dùng để kiểm tra lại ứng dụng.
 
-|Mã|Tình huống|Điều kiện đạt|
-|-|-|-|
-|`TC005`|Ngày trả không sau ngày nhận|Chặn thao tác lưu và yêu cầu sửa thời gian.|
-|`TC012`|Hai lễ tân cùng đặt phòng 105 trên hai máy|Chỉ một yêu cầu thành công, không phát sinh phiếu trùng.|
-|`TC016`|In phiếu đặt cho đoàn có nhiều phòng|Phiếu thể hiện đúng người đại diện, danh sách phòng, dịch vụ và tổng tiền.|
-|`TC017–018`|Hai phòng dùng dịch vụ khác nhau|Phân bổ đúng chi phí từng phòng và thanh toán đúng tổng tiền đoàn.|
-|`TC022`|Lọc doanh thu từ 01/11 đến 30/11|Tính cả phiếu trả lúc 23:59 ngày 30/11, loại phiếu trả ngày 01/12.|
+| Mã | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| `TC005` | Chọn ngày trả trước ngày nhận. | Ứng dụng yêu cầu sửa thời gian và không lưu phiếu. |
+| `TC012` | Hai lễ tân trên hai máy cùng lưu yêu cầu đặt phòng 105. | Chỉ một yêu cầu thành công. Hệ thống từ chối yêu cầu còn lại. |
+| `TC016` | In phiếu đặt phòng cho đoàn có ít nhất hai phòng. | Phiếu ghi đúng người đại diện, các phòng, dịch vụ và tổng tiền. |
+| `TC022` | Xem doanh thu từ 01/11 đến 30/11. | Báo cáo tính cả phiếu trả lúc 23:59 ngày 30/11 và loại phiếu trả ngày 01/12. |
 
 <a id="setup"></a>
 
-## Chạy trên Windows
+## Cài đặt trên Windows
 
-### Môi trường phát triển theo khóa luận
-
-|Thành phần|Phiên bản hoặc yêu cầu|
-|-|-|
-|Visual Studio 2022|Workload **.NET desktop development**, .NET Framework 4.7.2 Targeting Pack|
-|SQL Server|SQL Server 2022 Express và SQL Server Management Studio (SSMS)|
-|Giao diện|DevExpress WinForms 22.2|
-|Truy cập dữ liệu|Entity Framework, khôi phục qua NuGet|
-|Báo cáo|SAP Crystal Reports for Visual Studio và Runtime tương thích với kiến trúc x86 hoặc x64 của ứng dụng|
+| Thành phần | Phiên bản hoặc yêu cầu |
+| --- | --- |
+| Visual Studio 2022 | Workload **.NET desktop development**, .NET Framework 4.7.2 Targeting Pack |
+| SQL Server | SQL Server 2022 Express và SQL Server Management Studio (SSMS) |
+| Giao diện | DevExpress WinForms 22.2 |
+| Truy cập dữ liệu | Entity Framework, khôi phục qua NuGet |
+| Báo cáo | SAP Crystal Reports for Visual Studio và Runtime tương thích với kiến trúc x86 hoặc x64 của ứng dụng |
 
 ### Khởi động dự án
 
 1. Tải mã nguồn về máy.
 
-```bash
+   ```bash
    git clone https://github.com/huytranneu633/Hotel-Booking-Management-System.git
    cd Hotel-Booking-Management-System
    ```
@@ -111,25 +115,16 @@ Bảng dưới đây trích các tình huống từ bộ 22 ca kiểm thử tron
 <details>
 <summary><strong>Kiểm tra nhanh khi ứng dụng chưa chạy được</strong></summary>
 
-|Hiện tượng|Kiểm tra|
-|-|-|
-|Không kết nối được SQL Server|Kiểm tra dịch vụ SQL Server, tên instance và tên cơ sở dữ liệu trong cả hai tệp cấu hình.|
-|Thiếu thư viện khi biên dịch|Kiểm tra phiên bản DevExpress, các gói NuGet và bộ thư viện Crystal Reports.|
-|Chạy được ứng dụng nhưng không mở được báo cáo|Kiểm tra tệp `.rpt`, phiên bản Runtime và kiến trúc x86/x64 của tiến trình.|
+| Hiện tượng | Kiểm tra |
+| --- | --- |
+| Không kết nối được SQL Server | Kiểm tra dịch vụ SQL Server, tên instance và tên cơ sở dữ liệu trong cả hai tệp cấu hình. |
+| Thiếu thư viện khi biên dịch | Kiểm tra phiên bản DevExpress, các gói NuGet và bộ thư viện Crystal Reports. |
+| Chạy được ứng dụng nhưng không mở được báo cáo | Kiểm tra tệp `.rpt`, phiên bản Runtime và kiến trúc x86/x64 của tiến trình. |
 
 </details>
 
-> Khi chia sẻ bản demo, chỉ dùng dữ liệu giả lập. Giữ thông tin đăng nhập, bản sao dữ liệu khách hàng và khóa bản quyền thư viện ngoài Git.
+---
 
-<a id="forecast"></a>
+**[Trần Quang Huy](https://github.com/huytranneu633)** · Đại học Kinh tế Quốc dân · 2026
 
-## Hướng phát triển · Dự báo nhu cầu phòng
-
-**Câu hỏi tiếp theo của tôi là mỗi ngày trong tuần tới khách sạn cần chuẩn bị bao nhiêu phòng?** Đây là đề xuất phát triển sau khóa luận, chưa tích hợp vào ứng dụng.
-
-Tôi dự định dùng Python và pandas để tính số phòng có khách theo từng ngày lưu trú. Một phiếu đoàn có thể gồm nhiều phòng, nên đếm số phiếu sẽ làm sai lệch nhu cầu thực tế. Tôi sẽ dùng số phòng của cùng thứ tuần trước làm mốc so sánh, thử mô hình với scikit-learn và đánh giá trên các tuần tiếp theo bằng sai số tuyệt đối trung bình (MAE), tính theo số phòng mỗi ngày.
-
-\---
-
-[**Trần Quang Huy**](https://github.com/huytranneu633) · Hệ thống thông tin quản lý · Đại học Kinh tế Quốc dân · Khóa luận tốt nghiệp 2026
-
+*Ảnh chụp ứng dụng và sơ đồ dữ liệu trích từ Chương 3 khóa luận tốt nghiệp, hình 3.12, 3.17, 3.24, 3.26, 3.28 và 3.32–3.34.*
