@@ -1,5 +1,11 @@
 # Quản lý đặt phòng khách sạn Bảo Sơn
+## Video bảo vệ khóa luận tốt nghiệp
 
+**Trần Quang Huy – Đại học Kinh tế Quốc dân**
+
+**Kết quả bảo vệ: 9.3/10**
+
+[▶ Xem video thuyết trình và bảo vệ khóa luận](https://youtu.be/tndNOYKluFI)
 **Hotel Booking Management System** · C# · WinForms · SQL Server · Crystal Reports
 
 Tôi xây dựng ứng dụng này cho khóa luận tốt nghiệp ngành Hệ thống thông tin quản lý tại Đại học Kinh tế Quốc dân. Sau khi khảo sát quy trình lễ tân tại Khách sạn Quốc tế Bảo Sơn, tôi chọn sơ đồ phòng làm màn hình chính để nhân viên có thể tìm phòng trống và xử lý yêu cầu của khách ngay tại quầy.
